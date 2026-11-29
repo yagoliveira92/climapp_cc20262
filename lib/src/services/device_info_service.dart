@@ -5,14 +5,18 @@ class DeviceInfoService {
     'br.dev.yago.climapp/device',
   );
 
+  /// Obtém o código do país do dispositivo via MethodChannel nativo (Android).
   Future<String> getDeviceCountry() async {
     try {
-      final String? countryCode = await _channel.invokeMethod(
+      final String? countryCode = await _channel.invokeMethod<String>(
         'getDeviceCountry',
       );
       return countryCode ?? "Deu Ruim";
-    } on PlatformException {
+    } on PlatformException catch (_) {
+      return "Deu Ruim";
+    } catch (_) {
       return "Deu Ruim";
     }
   }
 }
+
