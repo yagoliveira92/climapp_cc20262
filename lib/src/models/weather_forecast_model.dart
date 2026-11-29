@@ -8,6 +8,7 @@ class WeatherForecastModel {
   final String description;
   final String currently;
   final String city;
+  final String country;
   final String imgId;
   final int humidity;
   final double cloudiness;
@@ -31,6 +32,7 @@ class WeatherForecastModel {
     required this.description,
     required this.currently,
     required this.city,
+    required this.country,
     required this.imgId,
     required this.humidity,
     required this.cloudiness,
@@ -56,6 +58,7 @@ class WeatherForecastModel {
       'description': description,
       'currently': currently,
       'city': city,
+      'country': country,
       'img_id': imgId,
       'humidity': humidity,
       'cloudiness': cloudiness,
@@ -73,6 +76,8 @@ class WeatherForecastModel {
     };
   }
 
+  Map<String, dynamic> toJson() => toMap();
+
   factory WeatherForecastModel.fromJson(Map<String, dynamic> json) {
     return WeatherForecastModel(
       temp: json['temp'],
@@ -82,10 +87,11 @@ class WeatherForecastModel {
       description: json['description'],
       currently: json['currently'],
       city: json['city'],
+      country: json['country'] ?? json['results']?['country'] ?? '',
       imgId: json['img_id'].toString(),
       humidity: json['humidity'],
-      cloudiness: json['cloudiness'].toDouble(),
-      rain: json['rain'].toDouble(),
+      cloudiness: (json['cloudiness'] as num).toDouble(),
+      rain: (json['rain'] as num).toDouble(),
       windSpeedy: json['wind_speedy'],
       windDirection: json['wind_direction'],
       windCardinal: json['wind_cardinal'],

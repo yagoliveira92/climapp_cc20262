@@ -106,13 +106,13 @@ class _CompassMapScreenState extends State<CompassMapScreen> {
             ? const CompassLoadingWidget()
             : _errorMessage != null
             ? CompassErrorWidget(
-                errorMessage: _errorMessage!,
-                onRetry: _loadLocation,
-              )
+          errorMessage: _errorMessage!,
+          onRetry: _loadLocation,
+        )
             : _CompassMapView(
-                mapController: _mapController,
-                currentPosition: position!,
-              ),
+          mapController: _mapController,
+          currentPosition: position!,
+        ),
       ),
     );
   }

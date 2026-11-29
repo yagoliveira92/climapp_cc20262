@@ -7,7 +7,7 @@ class CityLocalRepository {
   final AppDatabase _dbProvider;
 
   CityLocalRepository({AppDatabase? dbProvider})
-    : _dbProvider = dbProvider ?? AppDatabase.instance;
+      : _dbProvider = dbProvider ?? AppDatabase.instance;
 
   // Inserção ou atualização em caso de conflito (Upsert)
   Future<void> saveCity(CityLocalEntity city) async {

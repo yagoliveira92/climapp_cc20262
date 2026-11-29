@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:climapp_cc20262/src/models/city_local_entity.dart';
 import 'package:climapp_cc20262/src/models/weather_forecast_model.dart';
 import 'package:climapp_cc20262/src/services/device_info_service.dart';
 import 'package:climapp_cc20262/src/services/weather_service.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:climapp_cc20262/src/database/city_local_repository.dart';
 
@@ -12,11 +12,14 @@ class ListCityController extends ChangeNotifier {
   ListCityController({
     required this.deviceInfoService,
     required this.weatherService,
-    required this.localRepository,
-  });
+  }) {
+    _initConnectivityListener();
+    loadCities();
+  }
 
   final WeatherService weatherService;
   final DeviceInfoService deviceInfoService;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   final CityLocalRepository localRepository;
   // Flag opcional para a UI saber se está exibindo dados em cache/offline
@@ -29,10 +32,18 @@ class ListCityController extends ChangeNotifier {
   String errorMessage = '';
 
   final listCitySearch = [
-    'Aracaju,SE',
-    'Itabaiana,SE',
-    'Salvador,BA',
-    'Curitiba,PR',
+    'Aracaju',
+    'Itabaiana',
+    'Sao Paulo',
+    'Rio de Janeiro',
+    'Salvador',
+    'Belo Horizonte',
+    'Brasilia',
+    'Curitiba',
+    'Fortaleza',
+    'Manaus',
+    'Recife',
+    'Porto Alegre'
   ];
 
   Future<void> loadCities() async {
@@ -41,35 +52,31 @@ class ListCityController extends ChangeNotifier {
     isOfflineMode = false;
     notifyListeners();
 
-    _deviceCountry = await deviceInfoService.getDeviceCountry();
+    const noCacheMessage = 'Lil bro não tem internet, coloque crédito seu pobre';
+    const hasCacheMessage =
+        'Sem conexão com a Internet. Mostrando apenas as atualizações salvas anteriormente.';
 
     try {
       // 1. Fluxo Online: Requisição à API remota
       allCities = await weatherService.getWeatherForecast(listCitySearch);
       filteredCities = List.from(allCities);
-      // Após o sucesso do download, salvamos os dados localmente no SQLite
-      final entities = allCities
-          .map(
-            (item) => CityLocalEntity(
-              name: item.cityName,
-              state: item.city.contains(',')
-                  ? item.city.split(',').last.trim()
-                  : '',
-              temp: item.temp.toDouble(),
-              description: item.description,
-              updatedAt: DateTime.now().toIso8601String(),
-            ),
-          )
-          .toList();
 
-      await localRepository.saveAllCities(entities);
-    } on TimeoutException catch (e) {
-      errorMessage =
-          e.message ?? 'Deu ruim nas internet, vá botar crédito seu pobre';
-      await _tryLoadFromCache();
+      if (allCities.isEmpty) {
+        errorMessage = noCacheMessage;
+      }
+    } on TimeoutException catch (_) {
+      errorMessage = allCities.isEmpty ? noCacheMessage : hasCacheMessage;
+    } on SocketException catch (_) {
+      errorMessage = allCities.isEmpty ? noCacheMessage : hasCacheMessage;
+    } on http.ClientException catch (_) {
+      errorMessage = allCities.isEmpty ? noCacheMessage : hasCacheMessage;
     } on HttpException catch (e) {
+      if (allCities.isEmpty) {
+        errorMessage = e.message.isNotEmpty ? e.message : noCacheMessage;
+      } else {
+        errorMessage = hasCacheMessage;
+      }
       debugPrint('====================================');
-      errorMessage = e.message;
       debugPrint(errorMessage);
       debugPrint('====================================');
       await _tryLoadFromCache();
@@ -79,8 +86,8 @@ class ListCityController extends ChangeNotifier {
           'Sem conexão com a internet. Exibindo dados locais salvos.';
       await _tryLoadFromCache();
     } catch (e) {
+      errorMessage = allCities.isEmpty ? noCacheMessage : hasCacheMessage;
       debugPrint(e.toString());
-      await _tryLoadFromCache();
     } finally {
       isLoading = false;
       notifyListeners();
@@ -133,9 +140,36 @@ class ListCityController extends ChangeNotifier {
       filteredCities = allCities
           .where(
             (city) => city.cityName.toLowerCase().contains(query.toLowerCase()),
-          )
+      )
           .toList();
     }
     notifyListeners();
+  }
+
+  void _initConnectivityListener() {
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((
+        results,
+        ) {
+      final isOffline =
+          results.contains(ConnectivityResult.none) || results.isEmpty;
+
+      if (isOffline && !isLoading) {
+        if (allCities.isEmpty) {
+          errorMessage = 'Lil bro não tem internet, coloque crédito seu pobre';
+        } else {
+          errorMessage =
+          'Sem conexão com a Internet. Mostrando apenas as atualizações salvas anteriormente.';
+        }
+        notifyListeners();
+      } else if (!isOffline && errorMessage.isNotEmpty && !isLoading) {
+        loadCities();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _connectivitySubscription?.cancel();
+    super.dispose();
   }
 }

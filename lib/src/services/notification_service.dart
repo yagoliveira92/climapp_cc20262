@@ -1,6 +1,8 @@
 // lib/src/services/notification_service.dart
 import 'package:flutter/material.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class NotificationService {
   // Instância singleton para acesso global
@@ -9,9 +11,91 @@ class NotificationService {
   NotificationService._internal();
 
   final FirebaseMessaging _fcm = FirebaseMessaging.instance;
+  final FlutterLocalNotificationsPlugin _localNotifications =
+  FlutterLocalNotificationsPlugin();
 
   // Chave global para permitir navegação sem BuildContext
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+  Future<void> initializeLocalNotifications() async {
+    const InitializationSettings settings = InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
+      macOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
+      linux: LinuxInitializationSettings(
+        defaultActionName: 'Abrir notificação',
+      ),
+    );
+
+    await _localNotifications.initialize(settings);
+  }
+
+  Future<void> showWeatherTestNotification({required String cityName}) async {
+    final bool? permissionGranted = await _requestNotificationPermission();
+    if (permissionGranted == false) return;
+
+    await _localNotifications.show(
+      0,
+      'Climapp',
+      'Dados do clima de $cityName carregados.',
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'weather_updates',
+          'Atualizações do clima',
+          channelDescription: 'Avisos sobre a atualização do clima.',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+        macOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      ),
+    );
+  }
+
+  Future<bool?> _requestNotificationPermission() async {
+    if (kIsWeb) {
+      return true;
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return _localNotifications
+          .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return _localNotifications
+          .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin>()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.macOS) {
+      return _localNotifications
+          .resolvePlatformSpecificImplementation<
+          MacOSFlutterLocalNotificationsPlugin>()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
+    }
+
+    return true;
+  }
 
   Future<void> initialize() async {
     // 1. Solicitar permissões (Obrigatório para iOS e Android 13+)

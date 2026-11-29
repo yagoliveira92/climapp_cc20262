@@ -125,7 +125,7 @@ class _CoordinatesCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             '${position.latitude.toStringAsFixed(4)}, '
-            '${position.longitude.toStringAsFixed(4)}',
+                '${position.longitude.toStringAsFixed(4)}',
             style: const TextStyle(
               color: Colors.white,
               fontSize: 13,
