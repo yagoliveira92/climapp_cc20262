@@ -1,5 +1,6 @@
 import 'package:climapp_cc20262/src/controller/list_city_controller.dart';
 import 'package:climapp_cc20262/src/screens/weather_city_screen.dart';
+import 'package:climapp_cc20262/src/screens/region_map_screen.dart';
 import 'package:climapp_cc20262/src/widgets/city_tile_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -42,23 +43,42 @@ class _ListCityScreenState extends State<ListCityScreen> {
             mainAxisSize: MainAxisSize.max,
             children: [
               const SizedBox(height: 25),
-              TextField(
-                style: const TextStyle(color: Colors.white),
-                controller: textController,
-                onChanged: (query) {
-                  context.read<ListCityController>().filterCities(query);
-                },
-                decoration: const InputDecoration(
-                  fillColor: Color(0x15FFFFFF),
-                  filled: true,
-                  hintText: 'Digite uma cidade',
-                  hintStyle: TextStyle(color: Colors.white),
-                  suffixIcon: Icon(Icons.search, color: Colors.white),
-                  border: OutlineInputBorder(
-                    borderSide: BorderSide.none,
-                    borderRadius: BorderRadius.all(Radius.circular(30)),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      style: const TextStyle(color: Colors.white),
+                      controller: textController,
+                      onChanged: (query) {
+                        context.read<ListCityController>().filterCities(query);
+                      },
+                      decoration: const InputDecoration(
+                        fillColor: Color(0x15FFFFFF),
+                        filled: true,
+                        hintText: 'Digite uma cidade',
+                        hintStyle: TextStyle(color: Colors.white),
+                        suffixIcon: Icon(Icons.search, color: Colors.white),
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide.none,
+                          borderRadius: BorderRadius.all(Radius.circular(30)),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: 'Mapa da minha região',
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const RegionMapScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.map_outlined),
+                  ),
+                ],
               ),
               const SizedBox(height: 15),
               Expanded(
@@ -67,7 +87,8 @@ class _ListCityScreenState extends State<ListCityScreen> {
                     if (controller.isLoading) {
                       return const Center(child: CircularProgressIndicator());
                     }
-                    if (controller.errorMessage.isNotEmpty) {
+                    if (controller.errorMessage.isNotEmpty &&
+                        controller.filteredCities.isEmpty) {
                       return Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
@@ -108,26 +129,46 @@ class _ListCityScreenState extends State<ListCityScreen> {
                         ),
                       );
                     }
-                    return ListView.builder(
-                      itemCount: controller.filteredCities.length,
-                      itemBuilder: (context, index) {
-                        final city = controller.filteredCities[index];
-                        return CityTileWidget(
-                          cityName: city.cityName,
-                          icon: city.conditionSlug,
-                          temperature: city.temp,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => WeatherCityScreen(
-                                  weatherForecastModel: city,
-                                ),
-                              ),
-                            );
-                          },
-                        );
-                      },
+                    return Column(
+                      children: [
+                        if (controller.errorMessage.isNotEmpty)
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            margin: const EdgeInsets.only(bottom: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              controller.errorMessage,
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          ),
+                        Expanded(
+                          child: ListView.builder(
+                            itemCount: controller.filteredCities.length,
+                            itemBuilder: (context, index) {
+                              final city = controller.filteredCities[index];
+                              return CityTileWidget(
+                                cityName: city.cityName,
+                                icon: city.conditionSlug,
+                                temperature: city.temp,
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => WeatherCityScreen(
+                                        weatherForecastModel: city,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),

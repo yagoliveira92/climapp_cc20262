@@ -2,6 +2,7 @@ import 'package:climapp_cc20262/src/enums/enviroments_enum.dart';
 import 'package:climapp_cc20262/src/models/weather_forecast_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class WeatherCityScreen extends StatefulWidget {
   const WeatherCityScreen({required this.weatherForecastModel, super.key});
@@ -121,8 +122,22 @@ class _WeatherCityScreenState extends State<WeatherCityScreen> {
                           ),
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Image.network(
-                              "${envEnum.MOON_PHASE_URL}${widget.weatherForecastModel.forecast[index].moonPhase}.png",
+                            child: CachedNetworkImage(
+                              imageUrl:
+                                  '${envEnum.MOON_PHASE_URL}${widget.weatherForecastModel.forecast[index].moonPhase}.png',
+                              width: 52,
+                              height: 52,
+                              fit: BoxFit.contain,
+                              placeholder: (_, _) => const Icon(
+                                Icons.nightlight_round,
+                                color: Colors.white70,
+                                size: 40,
+                              ),
+                              errorWidget: (_, _, _) => const Icon(
+                                Icons.nightlight_round,
+                                color: Colors.white70,
+                                size: 40,
+                              ),
                             ),
                           ),
                           Text(

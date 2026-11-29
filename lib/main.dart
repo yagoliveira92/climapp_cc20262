@@ -3,6 +3,7 @@ import 'package:climapp_cc20262/src/screens/welcome_screen.dart';
 import 'package:climapp_cc20262/src/services/device_info_service.dart';
 import 'package:climapp_cc20262/src/services/notification_service.dart';
 import 'package:climapp_cc20262/src/services/weather_service.dart';
+import 'package:climapp_cc20262/src/services/weather_forecast_cache.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -34,10 +35,14 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<WeatherService>(create: (_) => WeatherService()),
+        Provider<WeatherForecastCache>(
+          create: (_) => SqliteWeatherForecastCache(),
+        ),
         Provider<DeviceInfoService>(create: (_) => DeviceInfoService()),
         ChangeNotifierProvider(
           create: (context) => ListCityController(
             weatherService: context.read<WeatherService>(),
+            weatherForecastCache: context.read<WeatherForecastCache>(),
             deviceInfoService: context.read<DeviceInfoService>(),
           )..loadCities(),
         ),
