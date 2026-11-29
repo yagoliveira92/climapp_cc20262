@@ -118,7 +118,7 @@ class ListCityController extends ChangeNotifier {
           city: '${cached.name}, ${cached.state}',
           temp: cached.temp?.toInt() ?? 0,
           description: cached.description ?? 'Sem dados',
-          date: '',
+          date: forecasts.isNotEmpty ? forecasts.first.date : '',
           time: '',
           conditionCode: '',
           currently: '',
