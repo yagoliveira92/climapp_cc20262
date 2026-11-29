@@ -40,6 +40,7 @@ class MyApp extends StatelessWidget {
       providers: [
         Provider<WeatherService>(create: (_) => WeatherService()),
         Provider<DeviceInfoService>(create: (_) => DeviceInfoService()),
+        Provider<CityLocalRepository>(create: (_) => CityLocalRepository()),
         ChangeNotifierProvider(
           create: (context) => ListCityController(
             weatherService: context.read<WeatherService>(),
