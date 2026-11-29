@@ -52,16 +52,48 @@ class NotificationService {
 
       final notification = message.notification;
       if (notification != null) {
-        // Exibe um alerta ou SnackBar utilizando o contexto global
+        // Exibe um SnackBar utilizando o contexto global com melhorias visuais e ação
         final context = navigatorKey.currentContext;
         if (context != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('${notification.title}\n${notification.body}'),
-              backgroundColor: Colors.blueAccent,
-              duration: const Duration(seconds: 4),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    notification.title ?? 'Nova Notificação',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    notification.body ?? '',
+                    style: const TextStyle(fontSize: 14, color: Colors.white70),
+                  ),
+                ],
+              ),
+              backgroundColor: const Color(0xFF00457D),
+              duration: const Duration(seconds: 5),
+              action: SnackBarAction(
+                label: 'Ver',
+                textColor: Colors.amberAccent,
+                onPressed: () {
+                  debugPrint('Ação "Ver" acionada na notificação');
+                  _handleDeepLink(message);
+                },
+              ),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           );
+        } else {
+          debugPrint('navigatorKey.currentContext é nulo, não foi possível exibir o SnackBar.');
         }
       }
     });

@@ -1,7 +1,8 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:climapp_cc20262/src/enums/enviroments_enum.dart';
 import 'package:climapp_cc20262/src/models/weather_forecast_model.dart';
+import 'package:climapp_cc20262/src/widgets/cached_weather_icon_widget.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 class WeatherCityScreen extends StatefulWidget {
   const WeatherCityScreen({required this.weatherForecastModel, super.key});
@@ -54,9 +55,13 @@ class _WeatherCityScreenState extends State<WeatherCityScreen> {
                       'Hoje: ${widget.weatherForecastModel.date}',
                       style: TextStyle(fontSize: 20, fontWeight: .w600),
                     ),
-                    SvgPicture.network(
-                      '${envEnum.IMAGE_URL}${widget.weatherForecastModel.conditionSlug}.svg',
+                    const SizedBox(height: 10),
+                    CachedWeatherIconWidget(
+                      url: '${envEnum.IMAGE_URL}${widget.weatherForecastModel.conditionSlug}.svg',
+                      width: 80,
+                      height: 80,
                     ),
+                    const SizedBox(height: 10),
                     Text(
                       '${widget.weatherForecastModel.temp}°',
                       style: TextStyle(fontSize: 50, fontWeight: .bold),
@@ -121,8 +126,24 @@ class _WeatherCityScreenState extends State<WeatherCityScreen> {
                           ),
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Image.network(
-                              "${envEnum.MOON_PHASE_URL}${widget.weatherForecastModel.forecast[index].moonPhase}.png",
+                            child: CachedNetworkImage(
+                              imageUrl: "${envEnum.MOON_PHASE_URL}${widget.weatherForecastModel.forecast[index].moonPhase}.png",
+                              width: 50,
+                              height: 50,
+                              placeholder: (context, url) => const Center(
+                                child: SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              errorWidget: (context, url, error) => const Icon(
+                                Icons.image_not_supported,
+                                color: Colors.white70,
+                              ),
                             ),
                           ),
                           Text(

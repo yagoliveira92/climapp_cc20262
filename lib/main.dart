@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:climapp_cc20262/src/controller/list_city_controller.dart';
 import 'package:climapp_cc20262/src/database/city_local_repository.dart';
 import 'package:climapp_cc20262/src/screens/welcome_screen.dart';
@@ -6,6 +7,7 @@ import 'package:climapp_cc20262/src/services/notification_service.dart';
 import 'package:climapp_cc20262/src/services/weather_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -21,9 +23,15 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  //FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-  //final notificationService = NotificationService();
-  //await notificationService.initialize();
+  try {
+    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      final notificationService = NotificationService();
+      await notificationService.initialize();
+    }
+  } catch (e) {
+    debugPrint('Erro ao inicializar notificações: $e');
+  }
   runApp(const MyApp());
 }
 
@@ -46,6 +54,7 @@ class MyApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
+        navigatorKey: NotificationService().navigatorKey,
         title: 'Climapp',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
