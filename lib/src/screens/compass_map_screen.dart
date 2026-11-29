@@ -4,8 +4,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../services/location_service.dart';
+import '../widgets/temperature_widget.dart';
 import '../widgets/compass_info_panel_widget.dart';
 import '../widgets/compass_status_widgets.dart';
+import '../widgets/compass_user_marker_widget.dart';
 import '../widgets/floating_compass_widget.dart';
 
 class CompassMapScreen extends StatefulWidget {
@@ -36,11 +38,14 @@ class _CompassMapScreenState extends State<CompassMapScreen> {
     });
 
     try {
-      final position = await _locationService.determinePosition();
+      final location = await _locationService.getCurrentLocation();
       if (!mounted) return;
 
       setState(() {
-        _currentPosition = position;
+        _currentPosition = LatLng(
+          location.latitude,
+          location.longitude,
+        );
         _isLoading = false;
       });
     } catch (e) {
@@ -106,13 +111,13 @@ class _CompassMapScreenState extends State<CompassMapScreen> {
             ? const CompassLoadingWidget()
             : _errorMessage != null
             ? CompassErrorWidget(
-                errorMessage: _errorMessage!,
-                onRetry: _loadLocation,
-              )
+          errorMessage: _errorMessage!,
+          onRetry: _loadLocation,
+        )
             : _CompassMapView(
-                mapController: _mapController,
-                currentPosition: position!,
-              ),
+          mapController: _mapController,
+          currentPosition: position!,
+        ),
       ),
     );
   }
@@ -154,15 +159,16 @@ class _CompassMapView extends StatelessWidget {
                       point: currentPosition,
                       width: 60,
                       height: 60,
-                      child: const Icon(
-                        Icons.navigation,
-                        color: Colors.blueAccent,
-                        size: 44,
-                      ),
+                      child: CompassUserMarkerWidget(heading: heading),
                     ),
                   ],
                 ),
               ],
+            ),
+            Positioned(
+              top: 16,
+              left: 16,
+              child: const AracajuTemperatureWidget(),
             ),
             Positioned(
               top: 16,

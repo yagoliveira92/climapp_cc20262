@@ -59,4 +59,3 @@ class FloatingCompassWidget extends StatelessWidget {
     );
   }
 }
-

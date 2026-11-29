@@ -55,4 +55,3 @@ class CompassUserMarkerWidget extends StatelessWidget {
     );
   }
 }
-
