@@ -10,10 +10,9 @@ class DeviceInfoService {
       final String? countryCode = await _channel.invokeMethod(
         'getDeviceCountry',
       );
-      if (countryCode == null || countryCode.isEmpty) return "Unknown" ;
-      return countryCode;
+      return countryCode ?? "Deu Ruim";
     } on PlatformException {
-      return "Unknown";
+      return "Deu Ruim";
     }
   }
 }
