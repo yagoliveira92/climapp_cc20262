@@ -26,7 +26,7 @@ class WeatherService {
               );
             },
           );
-      if (response.statusCode >= 200 || response.statusCode < 300) {
+      if (response.statusCode >= 200 && response.statusCode < 300) {
         final jsonDecoded = jsonDecode(response.body)['results'];
         final model = WeatherForecastModel.fromJson(jsonDecoded);
         listCity.add(model);
@@ -37,5 +37,32 @@ class WeatherService {
       }
     }
     return listCity;
+  }
+
+  Future<WeatherForecastModel> getWeatherByCoordinates(
+    double lat,
+    double lon,
+  ) async {
+    final enumEnv = EnviromentEnum.constants;
+    final uri =
+        '${enumEnv.API_BASE_URL}?key=${enumEnv.API_KEY}&lat=$lat&lon=$lon&user_ip=remote';
+
+    final response = await http
+        .get(Uri.parse(uri))
+        .timeout(
+          const Duration(seconds: 5),
+          onTimeout: () {
+            throw TimeoutException('Sem conexão para atualizar a temperatura.');
+          },
+        );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final jsonDecoded = jsonDecode(response.body)['results'];
+      return WeatherForecastModel.fromJson(jsonDecoded);
+    } else {
+      throw HttpException(
+        'Erro ao consultar temperatura local. Código: ${response.statusCode}',
+      );
+    }
   }
 }

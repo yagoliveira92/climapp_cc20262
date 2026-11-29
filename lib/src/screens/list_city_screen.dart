@@ -18,6 +18,12 @@ class _ListCityScreenState extends State<ListCityScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final controller = context.read<ListCityController>();
+      if (controller.allCities.isEmpty && !controller.isLoading) {
+        controller.loadCities();
+      }
+    });
   }
 
   @override
@@ -52,7 +58,36 @@ class _ListCityScreenState extends State<ListCityScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.max,
             children: [
-              const SizedBox(height: 25),
+              const SizedBox(height: 35),
+              Consumer<ListCityController>(
+                builder: (context, cityCtrl, _) {
+                  if (cityCtrl.deviceCountry.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12.0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.location_on,
+                          color: Colors.white70,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'País detectado: ${cityCtrl.deviceCountry}',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
               TextField(
                 style: const TextStyle(color: Colors.white),
                 controller: textController,
@@ -78,13 +113,71 @@ class _ListCityScreenState extends State<ListCityScreen> {
                     if (controller.isLoading) {
                       return const Center(child: CircularProgressIndicator());
                     }
+
+                    if (controller.errorMessage.isNotEmpty) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.wifi_off_rounded,
+                                size: 72,
+                                color: Colors.white70,
+                              ),
+                              const SizedBox(height: 16),
+                              const Text(
+                                'Ops! Problema de conexão',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                controller.errorMessage,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              ElevatedButton.icon(
+                                onPressed: () {
+                                  controller.loadCities();
+                                },
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('Tentar novamente'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: const Color(0xFF00457D),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 10,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+
                     return ListView.builder(
                       itemCount: controller.filteredCities.length,
                       itemBuilder: (context, index) {
                         final city = controller.filteredCities[index];
                         return CityTileWidget(
                           cityName: city.cityName,
-                          icon: city.conditionSlug,
+                          icon: controller.isOfflineMode
+                              ? ''
+                              : city.conditionSlug,
                           temperature: city.temp,
                           onTap: () {
                             Navigator.push(
@@ -92,6 +185,7 @@ class _ListCityScreenState extends State<ListCityScreen> {
                               MaterialPageRoute(
                                 builder: (context) => WeatherCityScreen(
                                   weatherForecastModel: city,
+                                  isOffline: controller.isOfflineMode,
                                 ),
                               ),
                             );

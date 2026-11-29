@@ -15,24 +15,45 @@ class CityTileWidget extends StatelessWidget {
   final String icon;
   final int temperature;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     const EnviromentEnum envEnum = EnviromentEnum.constants;
     return Container(
       decoration: BoxDecoration(
-        color: Color(0xFF15FFFFFF),
+        color: const Color(0xFF15FFFFFF),
         borderRadius: BorderRadius.circular(15),
       ),
-      margin: .symmetric(vertical: 10),
+      margin: const EdgeInsets.symmetric(vertical: 10),
       child: ListTile(
         onTap: onTap,
-        leading: SvgPicture.network('${envEnum.IMAGE_URL}$icon.svg'),
-        titleTextStyle: TextStyle(fontSize: 20),
+        leading: icon.isEmpty
+            ? const Icon(
+                Icons.cloud_queue,
+                color: Colors.amberAccent,
+                size: 32,
+              )
+            : SvgPicture.network(
+                '${envEnum.IMAGE_URL}$icon.svg',
+                width: 32,
+                height: 32,
+                placeholderBuilder: (_) => const Icon(
+                  Icons.cloud_queue,
+                  color: Colors.white70,
+                  size: 32,
+                ),
+                errorBuilder: (_, _, _) => const Icon(
+                  Icons.cloud_queue,
+                  color: Colors.amberAccent,
+                  size: 32,
+                ),
+              ),
+        titleTextStyle: const TextStyle(fontSize: 20),
         textColor: Colors.white,
-        title: Text(cityName, textAlign: .center),
+        title: Text(cityName, textAlign: TextAlign.center),
         trailing: Text(
           '${temperature.toString()}°C',
-          style: TextStyle(color: Colors.white, fontSize: 25),
+          style: const TextStyle(color: Colors.white, fontSize: 25),
         ),
       ),
     );

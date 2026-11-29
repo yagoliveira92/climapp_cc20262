@@ -50,6 +50,25 @@ class ForecastModel {
     };
   }
 
+  factory ForecastModel.fromMap(Map<String, dynamic> map) {
+    return ForecastModel(
+      date: map['date'] as String? ?? '',
+      weekday: map['weekday'] as String? ?? '',
+      max: (map['max'] as num?)?.toInt() ?? 0,
+      min: (map['min'] as num?)?.toInt() ?? 0,
+      humidity: (map['humidity'] as num?)?.toInt() ?? 0,
+      cloudiness: (map['cloudiness'] as num?)?.toDouble() ?? 0.0,
+      rain: (map['rain'] as num?)?.toDouble() ?? 0.0,
+      rainProbability: (map['rain_probability'] as num?)?.toInt() ?? 0,
+      windSpeedy: map['wind_speedy'] as String? ?? '',
+      sunrise: map['sunrise'] as String? ?? '',
+      sunset: map['sunset'] as String? ?? '',
+      moonPhase: map['moon_phase'] as String? ?? '',
+      description: map['description'] as String? ?? '',
+      condition: map['condition'] as String? ?? '',
+    );
+  }
+
   factory ForecastModel.fromJson(Map<String, dynamic> json) {
     return ForecastModel(
       date: json['date'],
