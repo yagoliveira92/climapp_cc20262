@@ -1,7 +1,8 @@
 import 'package:climapp_cc20262/src/enums/enviroments_enum.dart';
 import 'package:climapp_cc20262/src/models/weather_forecast_model.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:climapp_cc20262/src/widgets/cached_svg_widget.dart';
 
 class WeatherCityScreen extends StatefulWidget {
   const WeatherCityScreen({required this.weatherForecastModel, super.key});
@@ -54,8 +55,11 @@ class _WeatherCityScreenState extends State<WeatherCityScreen> {
                       'Hoje: ${widget.weatherForecastModel.date}',
                       style: TextStyle(fontSize: 20, fontWeight: .w600),
                     ),
-                    SvgPicture.network(
-                      '${envEnum.IMAGE_URL}${widget.weatherForecastModel.conditionSlug}.svg',
+                    CachedSvg(
+                      url:
+                          '${envEnum.IMAGE_URL}${widget.weatherForecastModel.conditionSlug}.svg',
+                      width: 100,
+                      height: 100,
                     ),
                     Text(
                       '${widget.weatherForecastModel.temp}°',
@@ -82,7 +86,9 @@ class _WeatherCityScreenState extends State<WeatherCityScreen> {
                         ),
                         Expanded(
                           child: Text(
-                            "${widget.weatherForecastModel.forecast[0].min}°/${widget.weatherForecastModel.forecast[0].max}°",
+                            widget.weatherForecastModel.forecast.isEmpty
+                                ? '--'
+                                : "${widget.weatherForecastModel.forecast[0].min}°/${widget.weatherForecastModel.forecast[0].max}°",
                             textAlign: TextAlign.right,
                             style: TextStyle(fontSize: 21),
                           ),
@@ -121,8 +127,16 @@ class _WeatherCityScreenState extends State<WeatherCityScreen> {
                           ),
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Image.network(
-                              "${envEnum.MOON_PHASE_URL}${widget.weatherForecastModel.forecast[index].moonPhase}.png",
+                            child: CachedNetworkImage(
+                              imageUrl:
+                                  "${envEnum.MOON_PHASE_URL}${widget.weatherForecastModel.forecast[index].moonPhase}.png",
+                              placeholder: (context, url) => const SizedBox(
+                                width: 40,
+                                height: 40,
+                                child: CircularProgressIndicator(),
+                              ),
+                              errorWidget: (context, url, error) =>
+                                  const Icon(Icons.broken_image, size: 40),
                             ),
                           ),
                           Text(

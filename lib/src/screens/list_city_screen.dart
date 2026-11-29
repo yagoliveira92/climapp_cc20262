@@ -16,11 +16,6 @@ class _ListCityScreenState extends State<ListCityScreen> {
   final TextEditingController textController = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   void dispose() {
     textController.dispose();
     super.dispose();
@@ -75,8 +70,17 @@ class _ListCityScreenState extends State<ListCityScreen> {
               Expanded(
                 child: Consumer<ListCityController>(
                   builder: (context, controller, child) {
-                    if (controller.isLoading) {
+                    if (controller.isLoading && controller.filteredCities.isEmpty) {
                       return const Center(child: CircularProgressIndicator());
+                    }
+                    if (controller.filteredCities.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          'Nenhuma cidade encontrada no SQLite ou na rede.',
+                          style: TextStyle(color: Colors.white, fontSize: 16),
+                          textAlign: TextAlign.center,
+                        ),
+                      );
                     }
                     return ListView.builder(
                       itemCount: controller.filteredCities.length,

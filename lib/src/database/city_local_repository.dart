@@ -1,4 +1,5 @@
 import 'package:climapp_cc20262/src/models/city_local_entity.dart';
+import 'package:climapp_cc20262/src/models/forecast_model.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'app_database.dart';
@@ -38,6 +39,39 @@ class CityLocalRepository {
     final db = await _dbProvider.database;
     final result = await db.query('cached_cities', orderBy: 'name ASC');
     return result.map((map) => CityLocalEntity.fromMap(map)).toList();
+  }
+
+  // Substitui a previsão salva de uma cidade pela mais recente
+  Future<void> saveForecasts(
+    String cityName,
+    List<ForecastModel> forecasts,
+  ) async {
+    final db = await _dbProvider.database;
+    final batch = db.batch();
+    batch.delete(
+      'city_forecasts',
+      where: 'city_name = ?',
+      whereArgs: [cityName],
+    );
+    for (final forecast in forecasts) {
+      batch.insert('city_forecasts', {
+        'city_name': cityName,
+        ...forecast.toMap(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
+  }
+
+  // Lê a previsão salva de uma cidade, na ordem em que foi gravada
+  Future<List<ForecastModel>> getForecasts(String cityName) async {
+    final db = await _dbProvider.database;
+    final result = await db.query(
+      'city_forecasts',
+      where: 'city_name = ?',
+      whereArgs: [cityName],
+      orderBy: 'id ASC',
+    );
+    return result.map((map) => ForecastModel.fromJson(map)).toList();
   }
 
   // Limpeza de cache antigo se necessário
