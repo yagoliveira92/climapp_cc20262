@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:climapp_cc20262/src/controller/list_city_controller.dart';
 import 'package:climapp_cc20262/src/database/city_local_repository.dart';
+import 'package:climapp_cc20262/src/screens/weather_deep_link_screen.dart';
 import 'package:climapp_cc20262/src/screens/welcome_screen.dart';
 import 'package:climapp_cc20262/src/services/device_info_service.dart';
 import 'package:climapp_cc20262/src/services/notification_service.dart';
@@ -21,10 +24,19 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  //FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-  //final notificationService = NotificationService();
-  //await notificationService.initialize();
+  // Notificações com o app em segundo plano ou fechado (background/terminated)
+  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   runApp(const MyApp());
+  // Fora do caminho de inicialização: sem internet o app abre normalmente
+  unawaited(_initNotifications());
+}
+
+Future<void> _initNotifications() async {
+  try {
+    await NotificationService().initialize();
+  } catch (e) {
+    debugPrint('Falha ao iniciar as notificações: $e');
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -46,6 +58,7 @@ class MyApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
+        // Permite ao NotificationService exibir SnackBar e navegar sem BuildContext
         navigatorKey: NotificationService().navigatorKey,
         title: 'Climapp',
         theme: ThemeData(
@@ -55,6 +68,16 @@ class MyApp extends StatelessWidget {
           ),
         ),
         home: const WelcomeScreen(),
+        // Deep link das notificações: pushNamed('/weather', arguments: cidade)
+        onGenerateRoute: (settings) {
+          if (settings.name == '/weather') {
+            final city = settings.arguments?.toString() ?? '';
+            return MaterialPageRoute(
+              builder: (_) => WeatherDeepLinkScreen(cityQuery: city),
+            );
+          }
+          return null;
+        },
       ),
     );
   }

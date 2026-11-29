@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import '../services/location_service.dart';
 import '../widgets/compass_info_panel_widget.dart';
 import '../widgets/compass_status_widgets.dart';
+import '../widgets/compass_user_marker_widget.dart';
 import '../widgets/floating_compass_widget.dart';
 
 class CompassMapScreen extends StatefulWidget {
@@ -129,59 +130,86 @@ class _CompassMapView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<CompassEvent>(
-      stream: FlutterCompass.events,
-      builder: (context, snapshot) {
-        final double heading = snapshot.data?.heading ?? 0.0;
-        final double? accuracy = snapshot.data?.accuracy;
+    final Stream<CompassEvent>? compassStream = FlutterCompass.events;
 
-        return Stack(
+    if (compassStream == null) {
+      return _buildMap(
+        heading: 0.0,
+        accuracy: null,
+        notice: 'Bússola indisponível neste dispositivo',
+      );
+    }
+
+    return StreamBuilder<CompassEvent>(
+      stream: compassStream,
+      builder: (context, snapshot) {
+        final double? rawHeading = snapshot.data?.heading;
+
+        return _buildMap(
+          heading: rawHeading ?? 0.0,
+          accuracy: snapshot.data?.accuracy,
+          notice: rawHeading == null ? 'Aguardando sinal da bússola...' : null,
+        );
+      },
+    );
+  }
+
+  Widget _buildMap({
+    required double heading,
+    required double? accuracy,
+    String? notice,
+  }) {
+    return Stack(
+      children: [
+        FlutterMap(
+          mapController: mapController,
+          options: MapOptions(
+            initialCenter: currentPosition,
+            initialZoom: 16.0,
+          ),
           children: [
-            FlutterMap(
-              mapController: mapController,
-              options: MapOptions(
-                initialCenter: currentPosition,
-                initialZoom: 16.0,
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'br.dev.yago.climapp_cc20262',
-                ),
-                MarkerLayer(
-                  markers: [
-                    Marker(
-                      point: currentPosition,
-                      width: 60,
-                      height: 60,
-                      child: const Icon(
-                        Icons.navigation,
-                        color: Colors.blueAccent,
-                        size: 44,
-                      ),
-                    ),
-                  ],
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'br.dev.yago.climapp_cc20262',
+            ),
+            MarkerLayer(
+              markers: [
+                Marker(
+                  point: currentPosition,
+                  width: 64,
+                  height: 64,
+                  child: CompassUserMarkerWidget(heading: heading),
                 ),
               ],
             ),
-            Positioned(
-              top: 16,
-              right: 16,
-              child: FloatingCompassWidget(heading: heading),
-            ),
-            Positioned(
-              bottom: 24,
-              left: 16,
-              right: 16,
-              child: CompassInfoPanelWidget(
-                position: currentPosition,
-                heading: heading,
-                accuracy: accuracy,
-              ),
-            ),
           ],
-        );
-      },
+        ),
+        if (notice != null)
+          Positioned(
+            top: 16,
+            left: 16,
+            right: 96,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: CompassNoticeWidget(message: notice),
+            ),
+          ),
+        Positioned(
+          top: 16,
+          right: 16,
+          child: FloatingCompassWidget(heading: heading),
+        ),
+        Positioned(
+          bottom: 24,
+          left: 16,
+          right: 16,
+          child: CompassInfoPanelWidget(
+            position: currentPosition,
+            heading: heading,
+            accuracy: accuracy,
+          ),
+        ),
+      ],
     );
   }
 }
