@@ -5,6 +5,7 @@ class CityLocalEntity {
   final double? temp;
   final String? description;
   final String updatedAt;
+  final String? conditionSlug;
 
   CityLocalEntity({
     this.id,
@@ -13,6 +14,7 @@ class CityLocalEntity {
     this.temp,
     this.description,
     required this.updatedAt,
+    this.conditionSlug,
   });
 
   Map<String, dynamic> toMap() {
@@ -23,6 +25,7 @@ class CityLocalEntity {
       'temp': temp,
       'description': description,
       'updated_at': updatedAt,
+      'condition_slug': conditionSlug,
     };
   }
 
@@ -34,6 +37,7 @@ class CityLocalEntity {
       temp: (map['temp'] as num?)?.toDouble(),
       description: map['description'] as String?,
       updatedAt: map['updated_at'] as String,
+      conditionSlug: map['condition_slug'] as String?,
     );
   }
 }

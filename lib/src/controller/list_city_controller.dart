@@ -43,11 +43,21 @@ class ListCityController extends ChangeNotifier {
 
     _deviceCountry = await deviceInfoService.getDeviceCountry();
 
+    // 1. Carrega dados do SQLite imediatamente para garantir funcionamento offline e exibir dados persistidos
+    await _tryLoadFromCache();
+    if (allCities.isNotEmpty) {
+      isLoading = false;
+      notifyListeners();
+    }
+
     try {
-      // 1. Fluxo Online: Requisição à API remota
-      allCities = await weatherService.getWeatherForecast(listCitySearch);
+      // 2. Tenta buscar dados atualizados da API remota
+      final remoteCities = await weatherService.getWeatherForecast(listCitySearch);
+      allCities = remoteCities;
       filteredCities = List.from(allCities);
-      // Após o sucesso do download, salvamos os dados localmente no SQLite
+      isOfflineMode = false;
+
+      // Persiste os dados atualizados no SQLite
       final entities = allCities
           .map(
             (item) => CityLocalEntity(
@@ -58,11 +68,15 @@ class ListCityController extends ChangeNotifier {
               temp: item.temp.toDouble(),
               description: item.description,
               updatedAt: DateTime.now().toIso8601String(),
+              conditionSlug: item.conditionSlug,
             ),
           )
           .toList();
 
       await localRepository.saveAllCities(entities);
+      for (final item in allCities) {
+        await localRepository.saveForecasts(item.cityName, item.forecast);
+      }
     } on TimeoutException catch (e) {
       errorMessage =
           e.message ?? 'Deu ruim nas internet, vá botar crédito seu pobre';
@@ -93,14 +107,16 @@ class ListCityController extends ChangeNotifier {
 
     if (cachedData.isNotEmpty) {
       // Converte as entidades persistidas do banco para a lista consumida pela UI
-      allCities = cachedData
-          .map(
-            (cached) => WeatherForecastModel(
+      final List<WeatherForecastModel> models = [];
+      for (final cached in cachedData) {
+        final forecast = await localRepository.getForecasts(cached.name);
+        models.add(
+          WeatherForecastModel(
               cityName: cached.name,
               city: '${cached.name}, ${cached.state}',
               temp: cached.temp?.toInt() ?? 0,
               description: cached.description ?? 'Sem dados',
-              date: '',
+              date: forecast.isNotEmpty ? forecast.first.date : '',
               time: '',
               conditionCode: '',
               currently: '',
@@ -114,12 +130,13 @@ class ListCityController extends ChangeNotifier {
               sunrise: '',
               sunset: '',
               moonPhase: '',
-              conditionSlug: '',
+              conditionSlug: cached.conditionSlug ?? '',
               timezone: '',
-              forecast: [],
-            ),
-          )
-          .toList();
+              forecast: forecast,
+          ),
+        );
+      }
+      allCities = models;
 
       filteredCities = List.from(allCities);
       isOfflineMode = true;

@@ -1,5 +1,7 @@
 import 'package:climapp_cc20262/src/screens/list_city_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:climapp_cc20262/src/controller/list_city_controller.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -24,7 +26,8 @@ class WelcomeScreen extends StatelessWidget {
               Image.asset("assets/logo_climapp.png", width: 200),
               Image.asset("assets/ilustracao_home.png", width: 250),
               Text(
-                'Boas-vindas!',
+                'Boas-vindas!\nPaís: ${context.watch<ListCityController>().deviceCountry}',
+                textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white, fontSize: 30),
               ),
               Spacer(),

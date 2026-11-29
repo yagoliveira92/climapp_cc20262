@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/compass_user_marker_widget.dart';
+
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -154,11 +157,7 @@ class _CompassMapView extends StatelessWidget {
                       point: currentPosition,
                       width: 60,
                       height: 60,
-                      child: const Icon(
-                        Icons.navigation,
-                        color: Colors.blueAccent,
-                        size: 44,
-                      ),
+                      child: CompassUserMarkerWidget(heading: heading),
                     ),
                   ],
                 ),
