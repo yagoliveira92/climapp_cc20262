@@ -12,7 +12,7 @@ class NotificationService {
 
   final FirebaseMessaging _fcm = FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications =
-      FlutterLocalNotificationsPlugin();
+  FlutterLocalNotificationsPlugin();
 
   // Chave global para permitir navegação sem BuildContext
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -33,15 +33,9 @@ class NotificationService {
       linux: LinuxInitializationSettings(
         defaultActionName: 'Abrir notificação',
       ),
-      windows: WindowsInitializationSettings(
-        appName: 'Climapp',
-        appUserModelId: 'br.dev.yago.climapp_cc20262',
-        guid: '9f9d3eb4-7c68-4f20-91ad-651ced8f2463',
-      ),
-      web: WebInitializationSettings(),
     );
 
-    await _localNotifications.initialize(settings: settings);
+    await _localNotifications.initialize(settings);
   }
 
   Future<void> showWeatherTestNotification({required String cityName}) async {
@@ -49,10 +43,10 @@ class NotificationService {
     if (permissionGranted == false) return;
 
     await _localNotifications.show(
-      id: 0,
-      title: 'Climapp',
-      body: 'Dados do clima de $cityName carregados.',
-      notificationDetails: const NotificationDetails(
+      0,
+      'Climapp',
+      'Dados do clima de $cityName carregados.',
+      const NotificationDetails(
         android: AndroidNotificationDetails(
           'weather_updates',
           'Atualizações do clima',
@@ -76,38 +70,27 @@ class NotificationService {
 
   Future<bool?> _requestNotificationPermission() async {
     if (kIsWeb) {
-      final WebFlutterLocalNotificationsPlugin? webPlugin =
-          _localNotifications.resolvePlatformSpecificImplementation<
-            WebFlutterLocalNotificationsPlugin
-          >();
-      if (webPlugin == null ||
-          webPlugin.permissionStatus == WebNotificationPermission.granted) {
-        return true;
-      }
-      return webPlugin.requestNotificationsPermission();
+      return true;
     }
 
     if (defaultTargetPlatform == TargetPlatform.android) {
       return _localNotifications
           .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
+          AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
     }
 
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       return _localNotifications
           .resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin
-          >()
+          IOSFlutterLocalNotificationsPlugin>()
           ?.requestPermissions(alert: true, badge: true, sound: true);
     }
 
     if (defaultTargetPlatform == TargetPlatform.macOS) {
       return _localNotifications
           .resolvePlatformSpecificImplementation<
-            MacOSFlutterLocalNotificationsPlugin
-          >()
+          MacOSFlutterLocalNotificationsPlugin>()
           ?.requestPermissions(alert: true, badge: true, sound: true);
     }
 

@@ -1,4 +1,5 @@
 import 'package:climapp_cc20262/src/controller/list_city_controller.dart';
+import 'package:climapp_cc20262/src/screens/compass_map_screen.dart';
 import 'package:climapp_cc20262/src/screens/no_connection_screen.dart';
 import 'package:climapp_cc20262/src/screens/weather_city_screen.dart';
 import 'package:climapp_cc20262/src/widgets/city_tile_widget.dart';
@@ -30,11 +31,25 @@ class _ListCityScreenState extends State<ListCityScreen> {
   Widget build(BuildContext context) {
     return Consumer<ListCityController>(
       builder: (context, controller, child) {
-        if (controller.errorMessage.isNotEmpty && !controller.isLoading) {
+        // Só vai para a tela de erro se houver erro, não estiver carregando,
+        // E a lista de cidades estiver totalmente VAZIA (sem cache nenhum).
+        if (controller.errorMessage.isNotEmpty &&
+            !controller.isLoading &&
+            controller.allCities.isEmpty) {
           return const NoConnectionScreen();
         }
 
         return Scaffold(
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CompassMapScreen()),
+              );
+            },
+            label: const Text('Ver mapa'),
+            icon: const Icon(Icons.explore),
+          ),
           body: DecoratedBox(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
@@ -68,6 +83,36 @@ class _ListCityScreenState extends State<ListCityScreen> {
                     ),
                   ),
                   const SizedBox(height: 15),
+
+                  // 👉 MENSAGEM DE AVISO DE CACHE (Aparece embaixo da busca se estiver offline mas com dados)
+                  if (controller.errorMessage.isNotEmpty && controller.allCities.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12.0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.wifi_off_rounded,
+                            color: Colors.amberAccent,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              controller.errorMessage,
+                              style: const TextStyle(
+                                color: Colors.amberAccent,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
                   Expanded(
                     child: Builder(
                       builder: (context) {

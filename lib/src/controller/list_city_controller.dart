@@ -14,6 +14,7 @@ class ListCityController extends ChangeNotifier {
     required this.weatherService,
   }) {
     _initConnectivityListener();
+    loadCities();
   }
 
   final WeatherService weatherService;
@@ -26,45 +27,56 @@ class ListCityController extends ChangeNotifier {
   List<WeatherForecastModel> filteredCities = [];
   bool isLoading = true;
   String errorMessage = '';
-final listCitySearch = [
-  'Aracaju',
-  'Itabaiana',
-  'Sao Paulo',
-  'Rio de Janeiro',
-  'Salvador',
-  'Belo Horizonte',
-  'Brasilia',
-  'Curitiba',
-  'Fortaleza',
-  'Manaus',
-  'Recife',
-  'Porto Alegre'
-];
+
+  final listCitySearch = [
+    'Aracaju',
+    'Itabaiana',
+    'Sao Paulo',
+    'Rio de Janeiro',
+    'Salvador',
+    'Belo Horizonte',
+    'Brasilia',
+    'Curitiba',
+    'Fortaleza',
+    'Manaus',
+    'Recife',
+    'Porto Alegre'
+  ];
+
   Future<void> loadCities() async {
     isLoading = true;
     errorMessage = '';
     notifyListeners();
 
-   // _deviceCountry = await deviceInfoService.getDeviceCountry();
+    const noCacheMessage = 'Lil bro não tem internet, coloque crédito seu pobre';
+    const hasCacheMessage =
+        'Sem conexão com a Internet. Mostrando apenas as atualizações salvas anteriormente.';
 
     try {
       allCities = await weatherService.getWeatherForecast(listCitySearch);
       filteredCities = List.from(allCities);
-    } on TimeoutException catch (e) {
-      errorMessage =
-          e.message ?? 'Deu ruim nas internet, vá botar crédito seu pobre';
+
+      if (allCities.isEmpty) {
+        errorMessage = noCacheMessage;
+      }
+    } on TimeoutException catch (_) {
+      errorMessage = allCities.isEmpty ? noCacheMessage : hasCacheMessage;
     } on SocketException catch (_) {
-      errorMessage = 'Lil bro não tem internet,colque crédito seu pobre';
+      errorMessage = allCities.isEmpty ? noCacheMessage : hasCacheMessage;
     } on http.ClientException catch (_) {
-      errorMessage = 'Lil bro não tem internet,colque crédito seu pobre';
+      errorMessage = allCities.isEmpty ? noCacheMessage : hasCacheMessage;
     } on HttpException catch (e) {
+      if (allCities.isEmpty) {
+        errorMessage = e.message.isNotEmpty ? e.message : noCacheMessage;
+      } else {
+        errorMessage = hasCacheMessage;
+      }
       debugPrint('====================================');
-      errorMessage = e.message;
       debugPrint(errorMessage);
       debugPrint('====================================');
     } catch (e) {
-      errorMessage = 'Lil bro não tem internet,colque crédito seu pobre';
-      print(e);
+      errorMessage = allCities.isEmpty ? noCacheMessage : hasCacheMessage;
+      debugPrint(e.toString());
     } finally {
       isLoading = false;
       notifyListeners();
@@ -78,7 +90,7 @@ final listCitySearch = [
       filteredCities = allCities
           .where(
             (city) => city.cityName.toLowerCase().contains(query.toLowerCase()),
-          )
+      )
           .toList();
     }
     notifyListeners();
@@ -86,14 +98,20 @@ final listCitySearch = [
 
   void _initConnectivityListener() {
     _connectivitySubscription = Connectivity().onConnectivityChanged.listen((
-      results,
-    ) {
+        results,
+        ) {
       final isOffline =
           results.contains(ConnectivityResult.none) || results.isEmpty;
-      if (isOffline) {
-        errorMessage = 'Lil bro não tem internet,colque crédito seu pobre';
+
+      if (isOffline && !isLoading) {
+        if (allCities.isEmpty) {
+          errorMessage = 'Lil bro não tem internet, coloque crédito seu pobre';
+        } else {
+          errorMessage =
+          'Sem conexão com a Internet. Mostrando apenas as atualizações salvas anteriormente.';
+        }
         notifyListeners();
-      } else if (errorMessage.isNotEmpty && !isLoading) {
+      } else if (!isOffline && errorMessage.isNotEmpty && !isLoading) {
         loadCities();
       }
     });
