@@ -16,7 +16,12 @@ class AppDatabase {
   Future<Database> _initDB(String filePath) async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, filePath);
-    return await openDatabase(path, version: 1, onCreate: _createDB);
+    return await openDatabase(
+      path,
+      version: 2,
+      onCreate: _createDB,
+      onUpgrade: _upgradeDB,
+    );
   }
 
   Future<void> _createDB(Database db, int version) async {
@@ -33,6 +38,42 @@ class AppDatabase {
 
     await db.execute('''
       CREATE INDEX idx_cached_cities_name ON cached_cities(name)
+    ''');
+
+    await _createForecastsTable(db);
+  }
+
+  Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await _createForecastsTable(db);
+    }
+  }
+
+  Future<void> _createForecastsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS cached_forecasts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        city_name TEXT NOT NULL,
+        date TEXT NOT NULL,
+        weekday TEXT NOT NULL,
+        max INTEGER NOT NULL,
+        min INTEGER NOT NULL,
+        humidity INTEGER NOT NULL,
+        cloudiness REAL NOT NULL,
+        rain REAL NOT NULL,
+        rain_probability INTEGER NOT NULL,
+        wind_speedy TEXT NOT NULL,
+        sunrise TEXT NOT NULL,
+        sunset TEXT NOT NULL,
+        moon_phase TEXT NOT NULL,
+        description TEXT NOT NULL,
+        condition TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_cached_forecasts_city 
+      ON cached_forecasts(city_name)
     ''');
   }
 

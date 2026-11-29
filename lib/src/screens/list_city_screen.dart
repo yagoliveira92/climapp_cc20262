@@ -5,7 +5,6 @@ import 'package:climapp_cc20262/src/widgets/city_tile_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-
 class ListCityScreen extends StatefulWidget {
   const ListCityScreen({super.key});
 
@@ -15,15 +14,16 @@ class ListCityScreen extends StatefulWidget {
 
 class _ListCityScreenState extends State<ListCityScreen> {
   final TextEditingController textController = TextEditingController();
-  
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ListCityController>().loadCities();
+      final controller = context.read<ListCityController>();
+      if (controller.allCities.isEmpty && !controller.isLoading) {
+        controller.loadCities();
+      }
     });
-
   }
 
   @override
@@ -59,7 +59,6 @@ class _ListCityScreenState extends State<ListCityScreen> {
             mainAxisSize: MainAxisSize.max,
             children: [
               const SizedBox(height: 35),
-              // Exibição do país no telemóvel
               Consumer<ListCityController>(
                 builder: (context, cityCtrl, _) {
                   if (cityCtrl.deviceCountry.isEmpty) {
@@ -111,12 +110,10 @@ class _ListCityScreenState extends State<ListCityScreen> {
               Expanded(
                 child: Consumer<ListCityController>(
                   builder: (context, controller, child) {
-                    // 1. Se estiver carregando, mostra a rodinha
                     if (controller.isLoading) {
                       return const Center(child: CircularProgressIndicator());
                     }
 
-                 
                     if (controller.errorMessage.isNotEmpty) {
                       return Center(
                         child: Padding(
@@ -172,14 +169,15 @@ class _ListCityScreenState extends State<ListCityScreen> {
                       );
                     }
 
-                    // 3. Se deu tudo certo, mostra a lista de cidades
                     return ListView.builder(
                       itemCount: controller.filteredCities.length,
                       itemBuilder: (context, index) {
                         final city = controller.filteredCities[index];
                         return CityTileWidget(
                           cityName: city.cityName,
-                          icon: city.conditionSlug,
+                          icon: controller.isOfflineMode
+                              ? ''
+                              : city.conditionSlug,
                           temperature: city.temp,
                           onTap: () {
                             Navigator.push(
@@ -187,6 +185,7 @@ class _ListCityScreenState extends State<ListCityScreen> {
                               MaterialPageRoute(
                                 builder: (context) => WeatherCityScreen(
                                   weatherForecastModel: city,
+                                  isOffline: controller.isOfflineMode,
                                 ),
                               ),
                             );

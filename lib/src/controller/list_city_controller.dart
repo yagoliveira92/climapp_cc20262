@@ -1,15 +1,12 @@
 import 'dart:async';
-
 import 'dart:io';
 
-
+import 'package:climapp_cc20262/src/database/city_local_repository.dart';
 import 'package:climapp_cc20262/src/models/city_local_entity.dart';
 import 'package:climapp_cc20262/src/models/weather_forecast_model.dart';
 import 'package:climapp_cc20262/src/services/device_info_service.dart';
 import 'package:climapp_cc20262/src/services/weather_service.dart';
 import 'package:flutter/material.dart';
-
-import 'package:climapp_cc20262/src/database/city_local_repository.dart';
 
 class ListCityController extends ChangeNotifier {
   ListCityController({
@@ -19,11 +16,9 @@ class ListCityController extends ChangeNotifier {
   });
 
   final WeatherService weatherService;
-
   final DeviceInfoService deviceInfoService;
-
   final CityLocalRepository localRepository;
-  // Flag opcional para a UI saber se está exibindo dados em cache/offline
+
   bool isOfflineMode = false;
   String _deviceCountry = '';
   String get deviceCountry => _deviceCountry;
@@ -47,10 +42,9 @@ class ListCityController extends ChangeNotifier {
 
     try {
       _deviceCountry = await deviceInfoService.getDeviceCountry();
-      // 1. Fluxo Online: Requisição à API remota
       allCities = await weatherService.getWeatherForecast(listCitySearch);
       filteredCities = List.from(allCities);
-      // Após o sucesso do download, salvamos os dados localmente no SQLite
+
       final entities = allCities
           .map(
             (item) => CityLocalEntity(
@@ -66,6 +60,13 @@ class ListCityController extends ChangeNotifier {
           .toList();
 
       await localRepository.saveAllCities(entities);
+
+      for (final city in allCities) {
+        await localRepository.saveForecastsForCity(
+          city.cityName,
+          city.forecast,
+        );
+      }
     } on TimeoutException catch (e) {
       errorMessage =
           e.message ?? 'Deu ruim nas internet, vá botar crédito seu pobre';
@@ -75,8 +76,10 @@ class ListCityController extends ChangeNotifier {
       errorMessage = e.message;
       debugPrint(errorMessage);
       debugPrint('====================================');
-   } on SocketException {
-      errorMessage = 'Parece que você está sem conexão com a internet. Verifique sua rede Wi-Fi ou dados móveis.';
+      await _tryLoadFromCache();
+    } on SocketException {
+      errorMessage =
+          'Parece que você está sem conexão com a internet. Verifique sua rede Wi-Fi ou dados móveis.';
       await _tryLoadFromCache();
     } catch (e) {
       debugPrint('Erro não tratado: $e');
@@ -87,44 +90,56 @@ class ListCityController extends ChangeNotifier {
       notifyListeners();
     }
   }
-  
 
-  /// Tenta resgatar as previsões persistidas localmente caso a conexão falhe
   Future<void> _tryLoadFromCache() async {
-    final cachedData = await localRepository.getAllCities();
+    try {
+      final cachedData = await localRepository.getAllCities();
+      final mainCities = cachedData.where((c) => c.state != 'GPS').toList();
 
-    if (cachedData.isNotEmpty) {
-      // Converte as entidades persistidas do banco para a lista consumida pela UI
-      allCities = cachedData
-          .map(
-            (cached) => WeatherForecastModel(
+      if (mainCities.isNotEmpty) {
+        final List<WeatherForecastModel> loadedModels = [];
+
+        for (final cached in mainCities) {
+          final forecasts =
+              await localRepository.getForecastsForCity(cached.name);
+
+          loadedModels.add(
+            WeatherForecastModel(
               cityName: cached.name,
               city: '${cached.name}, ${cached.state}',
               temp: cached.temp?.toInt() ?? 0,
               description: cached.description ?? 'Sem dados',
-              date: '',
+              date: forecasts.isNotEmpty ? forecasts.first.date : '',
               time: '',
               conditionCode: '',
               currently: '',
               imgId: '',
-              humidity: 0,
-              cloudiness: 0.0,
-              rain: 0.0,
-              windSpeedy: '',
+              humidity: forecasts.isNotEmpty ? forecasts.first.humidity : 0,
+              cloudiness:
+                  forecasts.isNotEmpty ? forecasts.first.cloudiness : 0.0,
+              rain: forecasts.isNotEmpty ? forecasts.first.rain : 0.0,
+              windSpeedy:
+                  forecasts.isNotEmpty ? forecasts.first.windSpeedy : '',
               windDirection: 0,
               windCardinal: '',
-              sunrise: '',
-              sunset: '',
-              moonPhase: '',
-              conditionSlug: '',
+              sunrise: forecasts.isNotEmpty ? forecasts.first.sunrise : '',
+              sunset: forecasts.isNotEmpty ? forecasts.first.sunset : '',
+              moonPhase: forecasts.isNotEmpty ? forecasts.first.moonPhase : '',
+              conditionSlug:
+                  forecasts.isNotEmpty ? forecasts.first.condition : '',
               timezone: '',
-              forecast: [],
+              forecast: forecasts,
             ),
-          )
-          .toList();
+          );
+        }
 
-      filteredCities = List.from(allCities);
-      isOfflineMode = true;
+        allCities = loadedModels;
+        filteredCities = List.from(allCities);
+        isOfflineMode = true;
+        errorMessage = '';
+      }
+    } catch (e) {
+      debugPrint('Erro ao carregar cache SQLite: $e');
     }
   }
 

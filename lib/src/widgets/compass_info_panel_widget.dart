@@ -6,12 +6,20 @@ class CompassInfoPanelWidget extends StatelessWidget {
     required this.position,
     required this.heading,
     required this.accuracy,
+    this.temperature,
+    this.cityName,
+    this.weatherDescription,
+    this.isOffline = false,
     super.key,
   });
 
   final LatLng position;
   final double heading;
   final double? accuracy;
+  final double? temperature;
+  final String? cityName;
+  final String? weatherDescription;
+  final bool isOffline;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +50,15 @@ class CompassInfoPanelWidget extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (temperature != null) ...[
+            _WeatherHeaderRow(
+              temperature: temperature!,
+              cityName: cityName,
+              description: weatherDescription,
+              isOffline: isOffline,
+            ),
+            const SizedBox(height: 12),
+          ],
           Row(
             children: [
               _HeadingBadge(heading: heading),
@@ -49,6 +66,93 @@ class CompassInfoPanelWidget extends StatelessWidget {
               Expanded(child: _CoordinatesCard(position: position)),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeatherHeaderRow extends StatelessWidget {
+  const _WeatherHeaderRow({
+    required this.temperature,
+    this.cityName,
+    this.description,
+    this.isOffline = false,
+  });
+
+  final double temperature;
+  final String? cityName;
+  final String? description;
+  final bool isOffline;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0x18FFFFFF),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.thermostat, color: Colors.amberAccent, size: 26),
+          const SizedBox(width: 8),
+          Text(
+            '${temperature.toStringAsFixed(0)}°C',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (cityName != null && cityName!.isNotEmpty)
+                  Text(
+                    cityName!,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                if (description != null && description!.isNotEmpty)
+                  Text(
+                    description!,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
+          ),
+          if (isOffline)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.orange.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.orangeAccent, width: 1),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.cloud_off, color: Colors.orangeAccent, size: 14),
+                  SizedBox(width: 4),
+                  Text(
+                    'Offline',
+                    style: TextStyle(
+                      color: Colors.orangeAccent,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
