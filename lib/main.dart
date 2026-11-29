@@ -1,5 +1,8 @@
 import 'package:climapp_cc20262/src/controller/list_city_controller.dart';
 import 'package:climapp_cc20262/src/database/city_local_repository.dart';
+import 'package:climapp_cc20262/src/models/weather_forecast_model.dart';
+import 'package:climapp_cc20262/src/screens/list_city_screen.dart';
+import 'package:climapp_cc20262/src/screens/weather_city_screen.dart';
 import 'package:climapp_cc20262/src/screens/welcome_screen.dart';
 import 'package:climapp_cc20262/src/services/device_info_service.dart';
 import 'package:climapp_cc20262/src/services/notification_service.dart';
@@ -21,9 +24,9 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  //FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-  //final notificationService = NotificationService();
-  //await notificationService.initialize();
+  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  final notificationService = NotificationService();
+  await notificationService.initialize();
   runApp(const MyApp());
 }
 
@@ -38,14 +41,16 @@ class MyApp extends StatelessWidget {
         Provider<DeviceInfoService>(create: (_) => DeviceInfoService()),
         Provider<CityLocalRepository>(create: (_) => CityLocalRepository()),
         ChangeNotifierProvider(
-          create: (context) => ListCityController(
-            weatherService: context.read<WeatherService>(),
-            deviceInfoService: context.read<DeviceInfoService>(),
-            localRepository: context.read<CityLocalRepository>(),
-          )..loadCities(),
+          create:
+              (context) => ListCityController(
+                weatherService: context.read<WeatherService>(),
+                deviceInfoService: context.read<DeviceInfoService>(),
+                localRepository: context.read<CityLocalRepository>(),
+              )..loadCities(),
         ),
       ],
       child: MaterialApp(
+        navigatorKey: NotificationService().navigatorKey,
         title: 'Climapp',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
@@ -54,7 +59,69 @@ class MyApp extends StatelessWidget {
           ),
         ),
         home: const WelcomeScreen(),
+        onGenerateRoute: (settings) {
+          if (settings.name == '/weather') {
+            final args = settings.arguments;
+            if (args is WeatherForecastModel) {
+              return MaterialPageRoute(
+                builder: (_) => WeatherCityScreen(weatherForecastModel: args),
+              );
+            }
+            if (args is String) {
+              return MaterialPageRoute(
+                builder: (_) => _DeepLinkWeatherScreen(cityQuery: args),
+              );
+            }
+          }
+          return null;
+        },
       ),
+    );
+  }
+}
+
+class _DeepLinkWeatherScreen extends StatelessWidget {
+  const _DeepLinkWeatherScreen({required this.cityQuery});
+
+  final String cityQuery;
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ListCityController>(
+      builder: (context, controller, _) {
+        if (controller.isLoading) {
+          return const Scaffold(
+            backgroundColor: Color(0xFF05051F),
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        final normalizedQuery = cityQuery.toLowerCase().split(',').first.trim();
+        for (final city in controller.allCities) {
+          if (city.cityName.toLowerCase().contains(normalizedQuery) ||
+              city.city.toLowerCase().contains(normalizedQuery)) {
+            return WeatherCityScreen(weatherForecastModel: city);
+          }
+        }
+
+        return FutureBuilder<List<WeatherForecastModel>>(
+          future: context.read<WeatherService>().getWeatherForecast([cityQuery]),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(
+                backgroundColor: Color(0xFF05051F),
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+              return WeatherCityScreen(
+                weatherForecastModel: snapshot.data!.first,
+              );
+            }
+            return const ListCityScreen();
+          },
+        );
+      },
     );
   }
 }

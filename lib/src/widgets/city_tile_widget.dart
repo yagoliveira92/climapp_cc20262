@@ -20,13 +20,22 @@ class CityTileWidget extends StatelessWidget {
     const EnviromentEnum envEnum = EnviromentEnum.constants;
     return Container(
       decoration: BoxDecoration(
-        color: Color(0xFF15FFFFFF),
+        color: Color(0xff15ffffff),
         borderRadius: BorderRadius.circular(15),
       ),
       margin: .symmetric(vertical: 10),
       child: ListTile(
         onTap: onTap,
-        leading: SvgPicture.network('${envEnum.IMAGE_URL}$icon.svg'),
+        leading: SvgPicture.network(
+          '${envEnum.IMAGE_URL}$icon.svg',
+          width: 36,
+          height: 36,
+          placeholderBuilder: (context) => const Icon(
+            Icons.cloud_outlined,
+            color: Colors.white70,
+            size: 32,
+          ),
+        ),
         titleTextStyle: TextStyle(fontSize: 20),
         textColor: Colors.white,
         title: Text(cityName, textAlign: .center),
