@@ -25,7 +25,7 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun getDeviceCountry(): String {
+    private fun getDeviceCountry(): String? {
         val tm = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
         val simCountry = tm?.simCountryIso
         if (!simCountry.isNullOrBlank()) {
@@ -33,10 +33,11 @@ class MainActivity : FlutterActivity() {
         }
 
         val localeCountry = Locale.getDefault().country
+        // Sem país do chip nem do idioma: devolve null e o Dart usa o valor padrão
         return if (localeCountry.isNotBlank()) {
             localeCountry.uppercase(Locale.ROOT)
         } else {
-            "Deu Ruim"
+            null
         }
     }
 }

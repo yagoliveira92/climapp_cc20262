@@ -33,10 +33,11 @@ class CityLocalRepository {
     await batch.commit(noResult: true);
   }
 
-  // Busca todas as cidades salvas para renderização offline
+  // Busca todas as cidades salvas para renderização offline.
+  // Ordena por id para manter a mesma ordem em que a API foi consultada.
   Future<List<CityLocalEntity>> getAllCities() async {
     final db = await _dbProvider.database;
-    final result = await db.query('cached_cities', orderBy: 'name ASC');
+    final result = await db.query('cached_cities', orderBy: 'id ASC');
     return result.map((map) => CityLocalEntity.fromMap(map)).toList();
   }
 

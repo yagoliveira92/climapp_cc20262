@@ -14,28 +14,56 @@ class WeatherService {
     final List<WeatherForecastModel> listCity = [];
 
     for (var city in listCitySearch) {
-      final uri =
-          '${enumEnv.API_BASE_URL}?key=${enumEnv.API_KEY}&city_name=$city';
-      final response = await http
-          .get(Uri.parse(uri))
-          .timeout(
-            const Duration(seconds: 5),
-            onTimeout: () {
-              throw TimeoutException(
-                "Deu ruim nas internet, vá botar crédito seu pobre",
-              );
-            },
-          );
-      if (response.statusCode >= 200 || response.statusCode < 300) {
-        final jsonDecoded = jsonDecode(response.body)['results'];
-        final model = WeatherForecastModel.fromJson(jsonDecoded);
-        listCity.add(model);
-      } else {
-        throw HttpException(
-          'Deu ruim no HGBrasil, a culpa não é minha. Código: ${response.statusCode}',
-        );
-      }
+      final uri = Uri.parse(
+        enumEnv.API_BASE_URL,
+      ).replace(queryParameters: {'key': enumEnv.API_KEY, 'city_name': city});
+
+      final results = await _fetchResults(uri);
+      listCity.add(WeatherForecastModel.fromJson(results));
     }
     return listCity;
+  }
+
+  /// Clima da região onde o usuário está, consultando a API pelas
+  /// coordenadas (parâmetros lat e lon do HG Weather).
+  Future<WeatherForecastModel> getWeatherByCoordinates({
+    required double latitude,
+    required double longitude,
+  }) async {
+    final enumEnv = EnviromentEnum.constants;
+    final uri = Uri.parse(enumEnv.API_BASE_URL).replace(
+      queryParameters: {
+        'key': enumEnv.API_KEY,
+        'lat': latitude.toString(),
+        'lon': longitude.toString(),
+      },
+    );
+
+    final results = await _fetchResults(uri);
+    return WeatherForecastModel.fromJson(results);
+  }
+
+  /// Faz a requisição GET com timeout de 5s e devolve o campo `results`.
+  /// Lança TimeoutException ou HttpException em caso de falha.
+  Future<Map<String, dynamic>> _fetchResults(Uri uri) async {
+    final response = await http
+        .get(uri)
+        .timeout(
+          const Duration(seconds: 5),
+          onTimeout: () {
+            throw TimeoutException(
+              'A requisição excedeu o tempo limite de 5 segundos.',
+            );
+          },
+        );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return jsonDecode(response.body)['results'] as Map<String, dynamic>;
+    }
+
+    throw HttpException(
+      'O serviço de clima respondeu com erro (código ${response.statusCode}).',
+      uri: uri,
+    );
   }
 }

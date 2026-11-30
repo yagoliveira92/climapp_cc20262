@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
 
+import '../models/weather_forecast_model.dart';
 import '../services/location_service.dart';
+import '../services/weather_service.dart';
 import '../widgets/compass_info_panel_widget.dart';
 import '../widgets/compass_status_widgets.dart';
+import '../widgets/compass_user_marker_widget.dart';
 import '../widgets/floating_compass_widget.dart';
+import '../widgets/floating_weather_widget.dart';
 
 class CompassMapScreen extends StatefulWidget {
   const CompassMapScreen({super.key});
@@ -22,6 +27,10 @@ class _CompassMapScreenState extends State<CompassMapScreen> {
   LatLng? _currentPosition;
   bool _isLoading = true;
   String? _errorMessage;
+
+  // Clima da região onde o usuário está (consultado pelas coordenadas)
+  WeatherForecastModel? _regionWeather;
+  bool _isWeatherLoading = false;
 
   @override
   void initState() {
@@ -43,6 +52,7 @@ class _CompassMapScreenState extends State<CompassMapScreen> {
         _currentPosition = position;
         _isLoading = false;
       });
+      _loadRegionWeather(position);
     } catch (e) {
       if (!mounted) return;
 
@@ -50,6 +60,30 @@ class _CompassMapScreenState extends State<CompassMapScreen> {
         _errorMessage = e.toString();
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _loadRegionWeather(LatLng position) async {
+    final weatherService = context.read<WeatherService>();
+    setState(() => _isWeatherLoading = true);
+
+    try {
+      final weather = await weatherService.getWeatherByCoordinates(
+        latitude: position.latitude,
+        longitude: position.longitude,
+      );
+      if (!mounted) return;
+
+      setState(() {
+        _regionWeather = weather;
+        _isWeatherLoading = false;
+      });
+    } catch (e) {
+      // Mantém o último clima obtido (se houver); sem ele o botão mostra "Tentar"
+      debugPrint('Falha ao obter o clima da região: $e');
+      if (!mounted) return;
+
+      setState(() => _isWeatherLoading = false);
     }
   }
 
@@ -112,6 +146,9 @@ class _CompassMapScreenState extends State<CompassMapScreen> {
             : _CompassMapView(
                 mapController: _mapController,
                 currentPosition: position!,
+                weather: _regionWeather,
+                isWeatherLoading: _isWeatherLoading,
+                onWeatherTap: () => _loadRegionWeather(position),
               ),
       ),
     );
@@ -122,66 +159,110 @@ class _CompassMapView extends StatelessWidget {
   const _CompassMapView({
     required this.mapController,
     required this.currentPosition,
+    required this.weather,
+    required this.isWeatherLoading,
+    required this.onWeatherTap,
   });
 
   final MapController mapController;
   final LatLng currentPosition;
+  final WeatherForecastModel? weather;
+  final bool isWeatherLoading;
+  final VoidCallback onWeatherTap;
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<CompassEvent>(
-      stream: FlutterCompass.events,
-      builder: (context, snapshot) {
-        final double heading = snapshot.data?.heading ?? 0.0;
-        final double? accuracy = snapshot.data?.accuracy;
+    final Stream<CompassEvent>? compassStream = FlutterCompass.events;
 
-        return Stack(
+    // Aparelho sem sensor de bússola: o mapa continua funcionando
+    if (compassStream == null) {
+      return _buildMap(
+        heading: 0.0,
+        accuracy: null,
+        notice: 'Bússola indisponível neste dispositivo',
+      );
+    }
+
+    return StreamBuilder<CompassEvent>(
+      stream: compassStream,
+      builder: (context, snapshot) {
+        final double? rawHeading = snapshot.data?.heading;
+
+        return _buildMap(
+          heading: rawHeading ?? 0.0,
+          accuracy: snapshot.data?.accuracy,
+          notice: rawHeading == null ? 'Aguardando sinal da bússola...' : null,
+        );
+      },
+    );
+  }
+
+  Widget _buildMap({
+    required double heading,
+    required double? accuracy,
+    String? notice,
+  }) {
+    return Stack(
+      children: [
+        FlutterMap(
+          mapController: mapController,
+          options: MapOptions(
+            initialCenter: currentPosition,
+            initialZoom: 16.0,
+          ),
           children: [
-            FlutterMap(
-              mapController: mapController,
-              options: MapOptions(
-                initialCenter: currentPosition,
-                initialZoom: 16.0,
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'br.dev.yago.climapp_cc20262',
-                ),
-                MarkerLayer(
-                  markers: [
-                    Marker(
-                      point: currentPosition,
-                      width: 60,
-                      height: 60,
-                      child: const Icon(
-                        Icons.navigation,
-                        color: Colors.blueAccent,
-                        size: 44,
-                      ),
-                    ),
-                  ],
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'br.dev.yago.climapp_cc20262',
+            ),
+            MarkerLayer(
+              markers: [
+                Marker(
+                  point: currentPosition,
+                  width: 64,
+                  height: 64,
+                  // Seta que gira conforme a direção apontada pela bússola
+                  child: CompassUserMarkerWidget(heading: heading),
                 ),
               ],
             ),
-            Positioned(
-              top: 16,
-              right: 16,
-              child: FloatingCompassWidget(heading: heading),
-            ),
-            Positioned(
-              bottom: 24,
-              left: 16,
-              right: 16,
-              child: CompassInfoPanelWidget(
-                position: currentPosition,
-                heading: heading,
-                accuracy: accuracy,
-              ),
-            ),
           ],
-        );
-      },
+        ),
+        if (notice != null)
+          Positioned(
+            top: 104,
+            left: 16,
+            right: 16,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: CompassNoticeWidget(message: notice),
+            ),
+          ),
+        Positioned(
+          top: 16,
+          left: 16,
+          child: FloatingWeatherWidget(
+            weather: weather,
+            isLoading: isWeatherLoading,
+            onTap: onWeatherTap,
+          ),
+        ),
+        Positioned(
+          top: 16,
+          right: 16,
+          child: FloatingCompassWidget(heading: heading),
+        ),
+        Positioned(
+          bottom: 24,
+          left: 16,
+          right: 16,
+          child: CompassInfoPanelWidget(
+            position: currentPosition,
+            heading: heading,
+            accuracy: accuracy,
+          ),
+        ),
+      ],
     );
   }
 }
